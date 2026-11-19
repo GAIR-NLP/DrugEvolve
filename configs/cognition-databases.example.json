@@ -1,0 +1,9 @@
+{
+  "databases": {
+    "chembl": {"enabled": false, "base_url": "https://www.ebi.ac.uk/chembl/api/data/"},
+    "bindingdb": {"enabled": false, "base_url": "https://www.bindingdb.org/rest/"},
+    "string": {"enabled": false, "base_url": "https://version-12-5.string-db.org/api/"},
+    "pubmed": {"enabled": false, "base_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"},
+    "drugbank": {"enabled": false, "base_url": "", "api_key_env": "DRUGEVOLVE_DRUGBANK_API_KEY", "auth_header": "Authorization", "auth_prefix": "Bearer "}
+  }
+}

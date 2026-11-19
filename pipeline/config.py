@@ -55,6 +55,8 @@ class Config:
 
     TRAINING_TIMEOUT: int = int(os.getenv("DRUGEVOLVE_TRAINING_TIMEOUT", "7200"))
     EVALUATION_TIMEOUT: int = int(os.getenv("DRUGEVOLVE_EVALUATION_TIMEOUT", "7200"))
+    SCORE_DIRECTION: str = "maximize"
+    SAMPLE_N: int = 3
 
     # ---- Retry / sanity budgets ----
     MAX_DEBUG_ATTEMPT: int = int(os.getenv("MAX_DEBUG_ATTEMPT", "5"))

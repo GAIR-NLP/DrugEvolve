@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from config import Config
+from drugevolve.evidence import DESIGN_REFERENCE
 from drugevolve.models import Algorithm as CoreAlgorithm
 from drugevolve.models import ExperimentNode, ScoreCard
 from drugevolve.storage import LocalExperimentStore
@@ -47,6 +48,10 @@ class LocalDatabaseClient:
             sampling_algorithm=Config.SAMPLER_TYPE,
             sampling_kwargs=sampling_kwargs,
         )
+        if any(node.score.direction != Config.SCORE_DIRECTION for node in self.store.all()):
+            raise ValueError(
+                "Stored score direction differs from the run specification; start a new run."
+            )
 
     @staticmethod
     def _to_node(element: DataElement) -> ExperimentNode:
@@ -68,8 +73,12 @@ class LocalDatabaseClient:
                 judge=float(element.llm_score),
                 complexity=float(element.complexity),
                 final=float(element.score),
+                direction=Config.SCORE_DIRECTION,
             ),
-            metadata={"legacy": payload, "island": element.island},
+            metadata={
+                "legacy": payload,
+                **({"island": element.island} if element.island >= 0 else {}),
+            },
         )
 
     @staticmethod
@@ -99,6 +108,9 @@ class LocalDatabaseClient:
     def add_element(self, element_data: Dict[str, Any]) -> ApiResponse:
         element = DataElement.from_dict(element_data)
         node = self._to_node(element)
+        reference = DESIGN_REFERENCE.get()
+        if reference and reference.get("candidate") == node.name:
+            node.metadata["evidence_session_id"] = reference["session_id"]
         node_id = self.store.add(node)
         workspace = RunWorkspace(Config.RUN_DIR).initialize()
         step_dir = workspace.steps_dir / f"step_{node_id:04d}"

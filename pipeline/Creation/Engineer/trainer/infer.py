@@ -44,6 +44,13 @@ async def train(
         return False, f"Training script not found: {script}"
 
     environment = os.environ.copy()
+    # Do not pass database configuration or credentials into generated training code.
+    from Creation.Researcher.creator.generator.database_tool import load_config
+    for entry in load_config().values():
+        if entry.get("api_key_env"):
+            environment.pop(entry["api_key_env"], None)
+    environment.pop("DRUGEVOLVE_COGNITION_DATABASES", None)
+    environment.pop("DRUGEVOLVE_EVIDENCE_CONFIG", None)
     environment.setdefault("CUDA_VISIBLE_DEVICES", Config.CUDA_DEVICE)
     stdout_path = script.parent / "training.stdout.log"
     stderr_path = script.parent / "training.stderr.log"

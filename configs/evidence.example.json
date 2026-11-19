@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "sources": {
+    "pubmed": {"enabled": false},
+    "chembl": {"enabled": false},
+    "bindingdb": {"enabled": false},
+    "string": {"enabled": false}
+  },
+  "max_queries": 8,
+  "max_records": 3,
+  "bindingdb_cutoff_nm": 10,
+  "string_species": 9606,
+  "ncbi_email": "",
+  "failure_policy": "continue"
+}

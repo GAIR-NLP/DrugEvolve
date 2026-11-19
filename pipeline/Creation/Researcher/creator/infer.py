@@ -8,18 +8,30 @@ from utils.algorithm import Algorithm
 from utils.output_parser import coerce_agent_output
 
 from .generator import generator, generator_input, generator_input_duplicate
-from .generator.model import GeneratorOutput
+from .generator.model import EvidenceGeneratorOutput, GeneratorOutput
+from drugevolve.evidence import CURRENT, DESIGN_REFERENCE, EvidenceSession, load_config
 from ..inspector.infer import check_repeated_motivation, get_repeated_context
 
 
 async def creation(context: str) -> tuple[str, Algorithm]:
     """Generate a new algorithm proposal (name + motivation/explain/math)."""
-    plan = await _generate(context)
+    DESIGN_REFERENCE.set(None)
+    config = load_config()
+    session = EvidenceSession(Config.RUN_DIR, config) if config.get("enabled") else None
+    token = CURRENT.set(session)
+    try:
+        plan = await _generate(context)
+        if session:
+            session.validate_and_save(plan.name, [item.model_dump() for item in plan.evidence_usage])
+            DESIGN_REFERENCE.set({"candidate": plan.name, "session_id": session.id})
+    finally:
+        CURRENT.reset(token)
     algorithm = Algorithm(plan.motivation, plan.explain, plan.math)
     return plan.name, algorithm
 
 
 async def _generate(context: str) -> GeneratorOutput:
+    output_type = EvidenceGeneratorOutput if load_config().get("enabled") else GeneratorOutput
     repeated = None
     last_error: Exception | None = None
     for attempt in range(Config.MAX_CREATION_ATTEMPTS):
@@ -31,7 +43,7 @@ async def _generate(context: str) -> GeneratorOutput:
 
         try:
             plan = await run("generator", generator, input_content, max_turns=20)
-            plan = coerce_agent_output(plan, GeneratorOutput)
+            plan = coerce_agent_output(plan, output_type)
 
             algorithm = Algorithm(plan.motivation, plan.explain, plan.math)
             repeated = await check_repeated_motivation(algorithm)

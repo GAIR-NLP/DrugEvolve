@@ -11,6 +11,7 @@ Runs the candidate algorithm on the configured task and aggregates:
 from __future__ import annotations
 
 import os
+import math
 import shutil
 import threading
 import time
@@ -57,6 +58,8 @@ async def evaluation(name: str, algorithm: Algorithm):
     forced_abort = error_msg == _ENTROPY_ABORT_MSG
     if not success and not forced_abort:
         raise Exception(f"[FAILED] Training failed: {error_msg}")
+    if forced_abort and Config.SCORE_DIRECTION == "minimize":
+        raise Exception(f"[FAILED] {error_msg}")
 
     code_dir = getattr(Config, "CODE_DIR", None)
     if code_dir is not None:
@@ -79,7 +82,13 @@ async def evaluation(name: str, algorithm: Algorithm):
 
     algorithm_path = os.path.join(code_dir, "algorithm", name)
     if not forced_abort:
-        objective = evaluate_algorithm(algorithm_path, verbose=True) or 0.0
+        objective = evaluate_algorithm(algorithm_path, verbose=True)
+        if objective is None:
+            if Config.SCORE_DIRECTION == "minimize":
+                raise Exception("[FAILED] No objective score was produced")
+            objective = 0.0
+        if not math.isfinite(objective):
+            raise Exception("[FAILED] Objective score must be finite")
     else:
         objective = 0.0
 
@@ -88,7 +97,9 @@ async def evaluation(name: str, algorithm: Algorithm):
         raise ValueError("At least one score weight must be positive")
     score = (
         Config.OBJECTIVE_SCORE_WEIGHT * objective
-        + Config.LLM_SCORE_WEIGHT * llm_score
+        + Config.LLM_SCORE_WEIGHT * (
+            10.0 - llm_score if Config.SCORE_DIRECTION == "minimize" else llm_score
+        )
     ) / total_weight
     return (
         original_name,

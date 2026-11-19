@@ -76,10 +76,6 @@ async def sample() -> Tuple[str, int, int]:
             if parent_element is None:
                 continue
 
-            score = getattr(parent_element, "score", None)
-            if score is not None and score < 0:
-                continue
-
             parent_found = True
             break
         except Exception:
@@ -125,11 +121,11 @@ async def sample() -> Tuple[str, int, int]:
     ):
         parent_island = parent_element.island
     else:
-        parent_island = parent % 4
+        parent_island = parent % max(1, Config.SAMPLER_NUM_ISLANDS)
 
     index_selected = {parent}
 
-    reference_target = 2
+    reference_target = max(0, Config.SAMPLE_N - 1)
     for _ in range(reference_target):
         attempts = 0
         success = False
@@ -153,10 +149,6 @@ async def sample() -> Tuple[str, int, int]:
                     ref = await asyncio.to_thread(db.sample_element)
 
                 if ref is None or ref.index <= 0 or ref.index in index_selected:
-                    continue
-
-                ref_score = getattr(ref, "score", None)
-                if ref_score is not None and ref_score < 0:
                     continue
 
                 index_selected.add(ref.index)

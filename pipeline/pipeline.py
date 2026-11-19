@@ -65,6 +65,9 @@ async def main() -> None:
             )
         run_spec = load_run_spec(spec_path)
         run_spec.require_ready(REPOSITORY_ROOT)
+        Config.SCORE_DIRECTION = run_spec.evaluation.direction
+        Config.TRAINING_TIMEOUT = run_spec.evaluation.timeout_secs
+        Config.SAMPLE_N = run_spec.sampling.sample_n
         Config.SAMPLER_TYPE = run_spec.sampling.algorithm
         Config.SAMPLER_EXPLORATION_COEFFICIENT = (
             run_spec.sampling.exploration_coefficient

@@ -566,6 +566,27 @@ changing sampling strategies after candidates have already been recorded.
 
 ## Literature knowledge as cognition
 
+### biomedical information support
+
+DrugEvolve can optionally provide the Generator with biomedical information
+from literature and public biological databases while it designs candidate algorithms.
+The feature is disabled by default. To enable it, copy the example
+configuration, turn on only the sources needed for the task, and run the
+connection check before starting evolution:
+
+```bash
+cp configs/evidence.example.json configs/evidence.local.json
+# Edit evidence.local.json and set the required source switches to true.
+export DRUGEVOLVE_EVIDENCE_CONFIG="$PWD/configs/evidence.local.json"
+python pipeline/utils/check_evidence_connections.py \
+  --config "$DRUGEVOLVE_EVIDENCE_CONFIG" --run-dir .drugevolve/evidence-check
+```
+
+The Generator decides whether to use the enabled sources; retrieved evidence
+and citations are recorded with the corresponding design session. Follow each provider's
+access terms and avoid including test labels in queries. Do
+not enable both configurations in the same run.
+
 External literature notes can be stored separately from experiment outcomes:
 
 ```bash
@@ -641,7 +662,7 @@ patience state is retained.
 | `DRUGEVOLVE_AGENT_MODELS` | empty | JSON map overriding models by role |
 | `DRUGEVOLVE_PROMPT_DIR` | empty | Task-specific prompt profile directory |
 | `DRUGEVOLVE_DATASET` | `default` | Dataset label used by task utilities |
-| `DRUGEVOLVE_TRAINING_TIMEOUT` | `7200` | Candidate training timeout in seconds |
+| `DRUGEVOLVE_TRAINING_TIMEOUT` | `7200` | Candidate training timeout when no confirmed run specification is used |
 | `DRUGEVOLVE_OBJECTIVE_SCORE_WEIGHT` | `1.0` | Weight of task-derived score |
 | `DRUGEVOLVE_LLM_SCORE_WEIGHT` | `0.0` | Weight of LLM Judger score |
 | `DRUGEVOLVE_LOG_CONTENT` | `0` | Set to `1` to retain prompt/output bodies in trusted environments |
